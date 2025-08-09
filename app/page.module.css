@@ -1,0 +1,17 @@
+/* app/page.module.css */
+.root {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    height: 80vh;
+    text-align: center;
+}
+
+.title {
+    font-size: 3rem;
+}
+
+.description {
+    max-width: 500px;
+}
