@@ -1,10 +1,10 @@
 // components/SessionDisplay.tsx
 "use client"
 
-import apiClient from "@/lib/api";
 import ory from "@/lib/ory";
 import { Button, Code, Group, Loader, Text } from "@mantine/core";
 import { Session } from "@ory/client";
+import { useRouter } from 'next/navigation';
 import { useEffect, useState } from "react";
 
 export default function SessionDisplay() {
@@ -12,40 +12,44 @@ export default function SessionDisplay() {
     const [logoutUrl, setLogoutUrl] = useState<string>("")
     const [backendUser, setBackendUser] = useState<any>(null)
     const [loading, setLoading] = useState(true)
-
+    const router = useRouter();
     useEffect(() => {
         const fetchSessionAndUserData = async () => {
             try {
-                const { data: sessionData } = await ory.toSession()
-                setSession(sessionData)
+                const { data: sessionData } = await ory.toSession();
+                setSession(sessionData);
 
                 // THIS IS THE KEY CHANGE
-                // We add the session token to the Authorization header for our API call
+                // We now call our own Next.js API route proxy
                 try {
-                    const { data: userData } = await apiClient.get('/users/me', {
-                        headers: {
-                            Authorization: `Bearer ${sessionData.token}`
-                        }
-                    })
-                    setBackendUser(userData)
+                    const response = await fetch('/api/me'); // Call the local proxy
+                    if (!response.ok) {
+                        throw new Error(`Backend responded with status: ${response.status}`);
+                    }
+                    const userData = await response.json();
+                    setBackendUser(userData);
+                    if (userData && userData.level === null) {
+                        router.push('/setlevel');
+                        return;
+                    }
                 } catch (error) {
-                    console.error("Error fetching from backend:", error)
+                    console.error("Error fetching from backend proxy:", error);
                 }
 
-                const { data: logoutData } = await ory.createBrowserLogoutFlow()
-                setLogoutUrl(logoutData.logout_url)
+
+                const { data: logoutData } = await ory.createBrowserLogoutFlow();
+                setLogoutUrl(logoutData.logout_url);
 
             } catch (error) {
-                console.log("No session found, user is logged out.")
+                console.log("No active session found.");
             } finally {
-                setLoading(false)
+                setLoading(false);
             }
-        }
+        };
 
-        fetchSessionAndUserData()
-    }, [])
+        fetchSessionAndUserData();
+    }, [router]);
 
-    // ... (rest of the component is the same)
     if (loading) {
         return <Loader />
     }
