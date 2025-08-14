@@ -1,10 +1,10 @@
 // app/dashboard/layout.tsx
 "use client";
 
+import LogoutButton from '@/components/LogoutButton';
 import Sidebar from '@/components/Sidebar'; // We will create this next
 import { AppShell, Burger, Group, Title } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
-
 export default function DashboardLayout({
     children,
 }: {
@@ -22,6 +22,8 @@ export default function DashboardLayout({
                 <Group h="100%" px="md">
                     <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" />
                     <Title order={4}>Synapse</Title>
+                    <LogoutButton />
+
                 </Group>
             </AppShell.Header>
 
