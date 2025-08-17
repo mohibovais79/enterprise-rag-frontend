@@ -1,10 +1,10 @@
 // app/page.tsx
 "use client";
 
-import ory from '@/lib/ory';
-import { Container, Text, Title } from '@mantine/core';
-import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { Title, Text, Container, Button, Group } from '@mantine/core'; // <-- Add Button and Group
+import ory from '@/lib/ory';
 import classes from './page.module.css';
 
 export default function HomePage() {
@@ -13,18 +13,13 @@ export default function HomePage() {
   useEffect(() => {
     const checkForSessionAndRedirect = async () => {
       try {
-        // Check if a session exists
         await ory.toSession();
-        // If the above line does not throw an error, the user is logged in.
-        // Immediately redirect them to the dashboard.
         router.replace('/dashboard');
       } catch {
-        // An error means no session was found.
-        // The user is logged out, so we do nothing and just show this page.
         console.log("User is not logged in, showing homepage.");
       }
     };
-
+    
     checkForSessionAndRedirect();
   }, [router]);
 
@@ -40,6 +35,17 @@ export default function HomePage() {
       <Text className={classes.description} mt="xl">
         Your intelligent assistant for internal documentation. Please log in to continue.
       </Text>
+      
+      {/* THIS IS THE MISSING PART */}
+      <Group mt="xl">
+        <Button component="a" href="/login" variant="default">
+          Sign In
+        </Button>
+        <Button component="a" href="/registration">
+          Sign Up
+        </Button>
+      </Group>
+      
     </Container>
   );
 }

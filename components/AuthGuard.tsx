@@ -12,52 +12,52 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
 
     useEffect(() => {
+        // STEP 1: Log that the effect has started.
+        console.log(`AuthGuard: useEffect triggered for path: ${pathname}`);
+
         const checkSessionAndRedirect = async () => {
-            const publicPaths = ['/login', '/registration', '/setup', '/error'];
-            
+            const publicPaths = ['/login', '/registration', '/setlevel', '/error'];
+
+            if (publicPaths.includes(pathname)) {
+                console.log("AuthGuard: On a public path, skipping checks.");
+                setLoading(false);
+                return;
+            }
+
             try {
-                // Check for an Ory session
+                // STEP 2: Log right before the API call.
+                console.log("AuthGuard: Attempting to call ory.toSession()...");
                 await ory.toSession();
+                console.log("AuthGuard: ory.toSession() was successful. Session is valid.");
 
-                // --- LOGIC FOR LOGGED-IN USERS ---
-
-                // 1. If a logged-in user is on a public page, redirect to dashboard
-                if (publicPaths.includes(pathname)) {
-                    router.replace('/dashboard');
-                    return;
-                }
-
-                // 2. Fetch user data to check their level
                 const response = await fetch('/api/me');
                 if (!response.ok) {
-                    throw new Error('Failed to fetch user data');
+                    throw new Error(`Failed to fetch user data with status: ${response.status}`);
                 }
                 const userData = await response.json();
 
-                // 3. If user's level is null, redirect to setup page
-                if (userData && userData.level === null) {
-                    router.replace('/setlevel');
-                    return;
-                }
-                
-                // 4. If a logged-in user is on the homepage, redirect to dashboard
-                if (pathname === '/') {
-                    router.replace('/dashboard');
-                    return;
-                }
+                console.log('AuthGuard: Received user data from backend:', userData);
 
-                // If none of the above, the user is logged in, configured, and on a protected page.
-                setLoading(false);
+                if (userData && userData.level === null) {
+                    console.log("AuthGuard: User level is null. Redirecting to /setlevel.");
+                    router.replace('/setlevel');
+                } else {
+                    console.log("AuthGuard: User level is set. Allowing access.");
+                    if (pathname === '/') {
+                        router.replace('/dashboard');
+                    } else {
+                        setLoading(false);
+                    }
+                }
 
             } catch (error) {
-                // --- LOGIC FOR LOGGED-OUT USERS ---
-                
-                // If a logged-out user tries to access a protected page, redirect to login
-                if (!publicPaths.includes(pathname)) {
-                    console.log('No session, redirecting to login.');
+                // STEP 3: Log the specific error inside the catch block.
+                console.error("AuthGuard: An error was caught. Full error object:", error);
+
+                if (!publicPaths.includes(pathname) && pathname !== '/') {
+                    console.log("AuthGuard: Redirecting to /login due to error on a protected path.");
                     router.replace('/login');
                 } else {
-                    // If they are already on a public page, just show it
                     setLoading(false);
                 }
             }

@@ -1,15 +1,18 @@
 import '@mantine/core/styles.css';
 
-import React from 'react';
+import AuthGuard from '@/components/AuthGuard';
 import { ColorSchemeScript, mantineHtmlProps, MantineProvider } from '@mantine/core';
 import { theme } from '../theme';
 
 export const metadata = {
   title: 'Synapse',
-  description: 'I am using Mantine with Next.js!',
+  description: 'Your intelligent assistant for internal documentation.',
 };
 
 export default function RootLayout({ children }: { children: any }) {
+  console.log("RootLayout is rendering. AuthGuard should be next.");
+
+
   return (
     <html lang="en" {...mantineHtmlProps}>
       <head>
@@ -21,7 +24,11 @@ export default function RootLayout({ children }: { children: any }) {
         />
       </head>
       <body>
-        <MantineProvider theme={theme}>{children}</MantineProvider>
+        <MantineProvider theme={theme}>
+          <AuthGuard>{children}</AuthGuard>
+
+
+        </MantineProvider>
       </body>
     </html>
   );
