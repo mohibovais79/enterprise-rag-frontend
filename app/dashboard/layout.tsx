@@ -1,10 +1,10 @@
 // app/dashboard/layout.tsx
 "use client";
 
-import LogoutButton from '@/components/LogoutButton';
 import Sidebar from '@/components/Sidebar';
-import { AppShell, Burger, Group, Title } from '@mantine/core';
+import { ActionIcon, AppShell, Group, Title } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
+import { IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand } from '@tabler/icons-react';
 
 export default function DashboardLayout({
     children,
@@ -30,16 +30,14 @@ export default function DashboardLayout({
             <AppShell.Header>
                 <Group h="100%" px="md" justify="space-between">
                     <Group>
-                        {/* Burger for mobile */}
-                        <Burger opened={mobileOpened} onClick={toggleMobile} hiddenFrom="sm" size="sm" />
-                        {/* Burger for desktop (the collapse button) */}
-                        <Burger opened={desktopOpened} onClick={toggleDesktop} visibleFrom="sm" size="sm" />
+
+                        {/* THIS IS THE NEW BUTTON FOR DESKTOP */}
+                        <ActionIcon onClick={toggleDesktop} variant="default" size="lg" visibleFrom="sm">
+                            {desktopOpened ? <IconLayoutSidebarLeftCollapse /> : <IconLayoutSidebarLeftExpand />}
+                        </ActionIcon>
+
                         <Title order={4}>Synapse</Title>
                     </Group>
-
-                    {/* Use the correct LogoutButton component here */}
-                    <LogoutButton />
-
                 </Group>
             </AppShell.Header>
 

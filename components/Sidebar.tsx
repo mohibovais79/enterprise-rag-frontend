@@ -4,37 +4,52 @@
 import { Button, Center, Loader, Modal, NavLink, ScrollArea, Stack, Text, Title } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { IconPlus, IconTrash, IconUpload } from '@tabler/icons-react';
+import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import DocumentUploader from './DocumentUploader'; // We will create this next
+import DocumentDeleter from './DocumentDeleter';
+import DocumentUploader from './DocumentUploader';
 
-// Mock data for chat history - you would fetch this from your backend
-const mockChatHistory = [
-    { id: '1', label: 'Q1 2025 Sales Report Analysis' },
-    { id: '2', label: 'Onboarding Policy Questions' },
-    { id: '3', label: 'Technical Specs for Project X' },
-];
+
+interface ConversationHistory {
+    conversation_id: number;
+    title: string;
+}
 
 export default function Sidebar() {
     const [user, setUser] = useState<any>(null);
     const [loading, setLoading] = useState(true);
+    const [chatHistory, setChatHistory] = useState<ConversationHistory[]>([]);
+
     const [uploadModalOpened, { open: openUploadModal, close: closeUploadModal }] = useDisclosure(false);
+    const [deleteModalOpened, { open: openDeleteModal, close: closeDeleteModal }] = useDisclosure(false);
+    const router = useRouter();
 
     // Fetch the current user's data to check their level
     useEffect(() => {
-        const fetchUser = async () => {
+        const fetchInitialData = async () => {
             try {
-                const response = await fetch('/api/me');
-                if (response.ok) {
-                    const userData = await response.json();
+                const [userResponse, historyResponse] = await Promise.all([
+                    fetch('/api/me'),
+                    fetch('/api/conversations')
+                ]);
+
+                if (userResponse.ok) {
+                    const userData = await userResponse.json();
                     setUser(userData);
                 }
+
+                if (historyResponse.ok) {
+                    const historyData = await historyResponse.json();
+                    setChatHistory(historyData);
+                }
+
             } catch (error) {
-                console.error("Failed to fetch user for sidebar", error);
+                console.error("Failed to fetch sidebar data", error);
             } finally {
                 setLoading(false);
             }
         };
-        fetchUser();
+        fetchInitialData();
     }, []);
 
     const isExecutive = user?.level === 'executive';
@@ -45,18 +60,30 @@ export default function Sidebar() {
 
     return (
         <Stack style={{ height: '100%' }}>
-            <Button leftSection={<IconPlus size={16} />} fullWidth>
+            <Button
+                leftSection={<IconPlus size={16} />}
+                fullWidth
+                onClick={() => router.push('/dashboard')}
+            >
                 New Chat
             </Button>
 
             <Text size="xs" c="dimmed" mt="md">Chat History</Text>
             <ScrollArea style={{ flex: 1 }}>
-                {mockChatHistory.map((chat) => (
-                    <NavLink key={chat.id} href={`/dashboard/chat/${chat.id}`} label={chat.label} />
-                ))}
+                {/* ** Use the real chat history data ** */}
+                {chatHistory.length > 0 ? (
+                    chatHistory.map((chat) => (
+                        <NavLink
+                            key={chat.conversation_id}
+                            href={`/dashboard/chat/${chat.conversation_id}`}
+                            label={chat.title}
+                        />
+                    ))
+                ) : (
+                    <Text size="sm" c="dimmed" ta="center" mt="md">No chats yet.</Text>
+                )}
             </ScrollArea>
 
-            {/* ** CONDITIONAL UI FOR EXECUTIVES ** */}
             {isExecutive && (
                 <>
                     <Title order={5} mt="xl">Admin Controls</Title>
@@ -74,16 +101,22 @@ export default function Sidebar() {
                         variant="light"
                         color="red"
                         fullWidth
-                    // TODO: Implement delete functionality
+                        onClick={openDeleteModal}
                     >
                         Delete Documents
                     </Button>
                 </>
-            )}
+            )
+            }
 
             <Modal opened={uploadModalOpened} onClose={closeUploadModal} title="Upload New Document" centered>
                 <DocumentUploader />
             </Modal>
-        </Stack>
+            <Modal opened={deleteModalOpened} onClose={closeDeleteModal} title="Delete Documents" centered size="lg">
+                <DocumentDeleter />
+            </Modal>
+
+
+        </Stack >
     );
 }

@@ -1,22 +1,64 @@
+// components/ChatInterface.tsx
 "use client";
 
-import { ActionIcon, Avatar, Group, Paper, ScrollArea, Stack, Text, TextInput } from '@mantine/core';
-import { IconSend } from '@tabler/icons-react';
+import { ActionIcon, Alert, Avatar, Center, Group, Loader, Paper, ScrollArea, Stack, Text, TextInput } from '@mantine/core';
+import { IconAlertCircle, IconSend } from '@tabler/icons-react';
+import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import classes from './ChatInterface.module.css'; // We will update this file next
+import classes from './ChatInterface.module.css';
 
 interface Message {
     from: 'user' | 'ai';
     text: string;
 }
 
-export default function ChatInterface() {
-    const [messages, setMessages] = useState<Message[]>([
-        { from: 'ai', text: 'Hello! How can I help you with your internal documents today?' },
-    ]);
+// ** THE FIX IS HERE **
+// We define the props that this component can accept.
+// The 'conversationId' is optional, marked with a '?'.
+interface ChatInterfaceProps {
+    conversationId?: string;
+}
+
+export default function ChatInterface({ conversationId }: ChatInterfaceProps) {
+    const [messages, setMessages] = useState<Message[]>([]);
     const [input, setInput] = useState('');
     const [loading, setLoading] = useState(false);
+    const [initialLoading, setInitialLoading] = useState(true);
+    const [error, setError] = useState('');
+
+    const currentConversationId = useRef<string | null>(conversationId || null);
+
+    const router = useRouter();
     const viewport = useRef<HTMLDivElement>(null);
+
+    // This effect runs to fetch the initial chat history if an ID is provided
+    useEffect(() => {
+        const fetchHistory = async () => {
+            if (conversationId) {
+                try {
+                    const response = await fetch(`/api/conversations/${conversationId}`);
+                    if (!response.ok) {
+                        throw new Error('Failed to fetch conversation history.');
+                    }
+                    const historyData = await response.json();
+                    const formattedMessages = historyData.map((msg: { role: string; content: string }) => ({
+                        from: msg.role,
+                        text: msg.content,
+                    }));
+                    setMessages(formattedMessages);
+                } catch (err: any) {
+                    setError(err.message);
+                }
+            } else {
+                // This is a new chat
+                setMessages([{ from: 'ai', text: 'Hello! How can I help you with your internal documents today?' }]);
+            }
+            setInitialLoading(false);
+        };
+
+        fetchHistory();
+    }, [conversationId]);
+
 
     const scrollToBottom = () => {
         if (viewport.current) {
@@ -40,10 +82,17 @@ export default function ChatInterface() {
             const response = await fetch('/api/chat/stream', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ question: input }),
+                body: JSON.stringify({
+                    question: input,
+                    conversation_id: currentConversationId.current ? parseInt(currentConversationId.current, 10) : null,
+                }),
             });
 
             if (!response.body) throw new Error("Response body is null.");
+
+            if (!currentConversationId.current) {
+                console.log("New conversation started. Sidebar will update on next navigation.");
+            }
 
             const reader = response.body.getReader();
             const decoder = new TextDecoder();
@@ -58,19 +107,10 @@ export default function ChatInterface() {
                 for (const line of lines) {
                     if (line.startsWith('data: ')) {
                         const data = line.substring(6);
-
-                        // ** THIS IS THE CORRECTED LOGIC **
-                        // We now REPLACE the text of the last message with the new chunk.
                         setMessages(prev => {
                             const newMessages = [...prev];
-                            const lastMessageIndex = newMessages.length - 1;
-
-                            const updatedLastMessage = {
-                                ...newMessages[lastMessageIndex],
-                                text: data, // Replace the text, do not append it
-                            };
-
-                            newMessages[lastMessageIndex] = updatedLastMessage;
+                            const lastMessage = newMessages[newMessages.length - 1];
+                            lastMessage.text += data;
                             return newMessages;
                         });
                     }
@@ -84,12 +124,20 @@ export default function ChatInterface() {
             setLoading(false);
         }
     };
+
+    if (initialLoading) {
+        return <Center style={{ height: '100%' }}><Loader /></Center>;
+    }
+
+    if (error) {
+        return <Alert color="red" title="Error" icon={<IconAlertCircle />}>{error}</Alert>;
+    }
+
     return (
         <Stack className={classes.chatContainer}>
             <ScrollArea className={classes.messageArea} viewportRef={viewport}>
                 <Stack gap="xl">
                     {messages.map((msg, index) => (
-                        // The key change is adding a specific class for user vs. AI message groups
                         <Group key={index} wrap="nowrap" align="flex-start" className={msg.from === 'user' ? classes.userMessageGroup : classes.aiMessageGroup}>
                             <Avatar size="sm" color={msg.from === 'user' ? 'blue' : 'teal'}>
                                 {msg.from === 'user' ? 'You' : 'AI'}
