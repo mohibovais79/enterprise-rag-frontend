@@ -1,4 +1,3 @@
-// components/ChatInterface.tsx
 "use client";
 
 import { ActionIcon, Alert, Avatar, Center, Group, Loader, Paper, ScrollArea, Stack, Text, TextInput } from '@mantine/core';
@@ -10,11 +9,9 @@ import classes from './ChatInterface.module.css';
 interface Message {
     from: 'user' | 'ai';
     text: string;
+    sources?: string[];
 }
 
-// ** THE FIX IS HERE **
-// We define the props that this component can accept.
-// The 'conversationId' is optional, marked with a '?'.
 interface ChatInterfaceProps {
     conversationId?: string;
 }
@@ -27,19 +24,17 @@ export default function ChatInterface({ conversationId }: ChatInterfaceProps) {
     const [error, setError] = useState('');
 
     const currentConversationId = useRef<string | null>(conversationId || null);
-
     const router = useRouter();
     const viewport = useRef<HTMLDivElement>(null);
 
-    // This effect runs to fetch the initial chat history if an ID is provided
+    // Fetch conversation history
     useEffect(() => {
         const fetchHistory = async () => {
             if (conversationId) {
                 try {
                     const response = await fetch(`/api/conversations/${conversationId}`);
-                    if (!response.ok) {
-                        throw new Error('Failed to fetch conversation history.');
-                    }
+                    if (!response.ok) throw new Error('Failed to fetch conversation history.');
+
                     const historyData = await response.json();
                     const formattedMessages = historyData.map((msg: { role: string; content: string }) => ({
                         from: msg.role,
@@ -50,15 +45,12 @@ export default function ChatInterface({ conversationId }: ChatInterfaceProps) {
                     setError(err.message);
                 }
             } else {
-                // This is a new chat
                 setMessages([{ from: 'ai', text: 'Hello! How can I help you with your internal documents today?' }]);
             }
             setInitialLoading(false);
         };
-
         fetchHistory();
     }, [conversationId]);
-
 
     const scrollToBottom = () => {
         if (viewport.current) {
@@ -90,29 +82,46 @@ export default function ChatInterface({ conversationId }: ChatInterfaceProps) {
 
             if (!response.body) throw new Error("Response body is null.");
 
-            if (!currentConversationId.current) {
-                console.log("New conversation started. Sidebar will update on next navigation.");
-            }
-
             const reader = response.body.getReader();
             const decoder = new TextDecoder();
+            let buffer = '';
 
             while (true) {
                 const { done, value } = await reader.read();
                 if (done) break;
 
-                const chunk = decoder.decode(value);
-                const lines = chunk.split('\n\n');
+                buffer += decoder.decode(value, { stream: true });
 
-                for (const line of lines) {
-                    if (line.startsWith('data: ')) {
-                        const data = line.substring(6);
+                let boundary;
+                while ((boundary = buffer.indexOf("\n\n")) !== -1) {
+                    const event = buffer.slice(0, boundary).trim();
+                    buffer = buffer.slice(boundary + 2);
+
+                    if (!event.startsWith("data: ")) continue;
+
+                    const jsonString = event.slice(6);
+                    try {
+                        const data = JSON.parse(jsonString);
+
                         setMessages(prev => {
                             const newMessages = [...prev];
                             const lastMessage = newMessages[newMessages.length - 1];
-                            lastMessage.text += data;
+                            if (!lastMessage) return newMessages;
+
+                            if (data.type === 'text' && typeof data.content === 'string') {
+                                lastMessage.text += data.content;
+                            } else if (data.type === 'sources') {
+                                if (Array.isArray(data.content)) {
+                                    lastMessage.sources = data.content;
+                                } else if (typeof data.content === 'string') {
+                                    lastMessage.sources = data.content.split("\n\n");
+                                }
+                            }
+
                             return newMessages;
                         });
+                    } catch (err) {
+                        console.error("Failed to parse chunk:", jsonString, err);
                     }
                 }
             }
@@ -144,6 +153,13 @@ export default function ChatInterface({ conversationId }: ChatInterfaceProps) {
                             </Avatar>
                             <Paper className={classes.messageBubble}>
                                 <Text style={{ whiteSpace: 'pre-wrap' }}>{msg.text || '...'}</Text>
+                                {msg.sources && msg.sources.length > 0 && (
+                                    <Stack mt="xs" gap="xs">
+                                        {msg.sources.map((src, i) => (
+                                            <Text key={i} size="sm" color="dimmed">{src}</Text>
+                                        ))}
+                                    </Stack>
+                                )}
                             </Paper>
                         </Group>
                     ))}
