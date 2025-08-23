@@ -12,20 +12,16 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
 
     useEffect(() => {
-        // STEP 1: Log that the effect has started.
-        console.log(`AuthGuard: useEffect triggered for path: ${pathname}`);
 
         const checkSessionAndRedirect = async () => {
             const publicPaths = ['/login', '/registration', '/setlevel', '/error'];
 
             if (publicPaths.includes(pathname)) {
-                console.log("AuthGuard: On a public path, skipping checks.");
                 setLoading(false);
                 return;
             }
 
             try {
-                // STEP 2: Log right before the API call.
                 console.log("AuthGuard: Attempting to call ory.toSession()...");
                 await ory.toSession();
                 console.log("AuthGuard: ory.toSession() was successful. Session is valid.");
