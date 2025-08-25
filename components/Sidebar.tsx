@@ -3,7 +3,8 @@
 
 import { Button, Center, Loader, Modal, NavLink, ScrollArea, Stack, Text, Title } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
-import { IconPlus, IconTrash, IconUpload } from '@tabler/icons-react';
+import { notifications } from '@mantine/notifications';
+import { IconCheck, IconPlus, IconTrash, IconUpload } from '@tabler/icons-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import DocumentDeleter from './DocumentDeleter';
@@ -51,6 +52,16 @@ export default function Sidebar() {
         };
         fetchInitialData();
     }, []);
+    const handleUploadSuccess = () => {
+        closeUploadModal();
+        notifications.show({
+            title: 'Upload Complete',
+            message: 'Your document has been successfully uploaded and is being processed.',
+            color: 'teal',
+            icon: <IconCheck size={18} />,
+        });;
+    };
+
 
     const isExecutive = user?.level === 'executive';
 
@@ -110,7 +121,7 @@ export default function Sidebar() {
             }
 
             <Modal opened={uploadModalOpened} onClose={closeUploadModal} title="Upload New Document" centered>
-                <DocumentUploader />
+                <DocumentUploader onUploadSuccess={handleUploadSuccess} />
             </Modal>
             <Modal opened={deleteModalOpened} onClose={closeDeleteModal} title="Delete Documents" centered size="lg">
                 <DocumentDeleter />

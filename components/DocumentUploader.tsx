@@ -9,7 +9,10 @@ interface SelectData {
     value: string;
     label: string;
 }
-export default function DocumentUploader() {
+interface DocumentUploaderProps {
+    onUploadSuccess: () => void;
+}
+export default function DocumentUploader({ onUploadSuccess }: DocumentUploaderProps) {
     const [file, setFile] = useState<File | null>(null);
     const [isOrganizational, setIsOrganizational] = useState(false);
     const [requiredLevel, setRequiredLevel] = useState<string | null>('general');
@@ -86,6 +89,10 @@ export default function DocumentUploader() {
             }
 
             console.log('Upload successful!');
+            //show success alert
+            onUploadSuccess();
+
+
             // You would typically close the modal and show a success notification here
         } catch (err: any) {
             setError(err.message);

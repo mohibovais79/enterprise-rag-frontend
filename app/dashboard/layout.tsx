@@ -1,8 +1,10 @@
 // app/dashboard/layout.tsx
 "use client";
 
+import LogoutButton from '@/components/LogoutButton';
 import Sidebar from '@/components/Sidebar';
 import { ActionIcon, AppShell, Group, Title } from '@mantine/core';
+
 import { useDisclosure } from '@mantine/hooks';
 import { IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand } from '@tabler/icons-react';
 
@@ -38,6 +40,10 @@ export default function DashboardLayout({
 
                         <Title order={4}>Synapse</Title>
                     </Group>
+
+                     <Group justify="flex-end" mb="xs">
+                <LogoutButton />
+            </Group>
                 </Group>
             </AppShell.Header>
 

@@ -20,8 +20,9 @@
     "storybook:build": "storybook build"
   },
   "dependencies": {
-    "@mantine/core": "8.2.3",
-    "@mantine/hooks": "8.2.3",
+    "@mantine/core": "^8.2.7",
+    "@mantine/hooks": "^8.2.7",
+    "@mantine/notifications": "^8.2.7",
     "@next/bundle-analyzer": "^15.3.3",
     "@ory/client": "^1.21.3",
     "@tabler/icons-react": "^3.34.0",

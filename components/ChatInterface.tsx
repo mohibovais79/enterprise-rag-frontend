@@ -144,6 +144,7 @@ export default function ChatInterface({ conversationId }: ChatInterfaceProps) {
 
     return (
         <Stack className={classes.chatContainer}>
+
             <ScrollArea className={classes.messageArea} viewportRef={viewport}>
                 <Stack gap="xl">
                     {messages.map((msg, index) => (

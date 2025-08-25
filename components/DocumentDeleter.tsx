@@ -2,13 +2,16 @@
 "use client";
 
 import { Alert, Button, Center, Checkbox, Group, Loader, ScrollArea, Stack, Text } from '@mantine/core';
-import { IconAlertCircle } from '@tabler/icons-react';
+import { notifications } from '@mantine/notifications';
+import { IconAlertCircle, IconCheck } from '@tabler/icons-react';
 import { useEffect, useState } from 'react';
 
 interface Document {
     id: number;
     filename: string;
 }
+
+
 
 export default function DocumentDeleter() {
     const [documents, setDocuments] = useState<Document[]>([]);
@@ -49,6 +52,7 @@ export default function DocumentDeleter() {
         }
         setLoading(true);
         setError('');
+        const deletedCount = selectedDocs.length;
 
         try {
             // Delete each selected document one by one
@@ -61,8 +65,12 @@ export default function DocumentDeleter() {
                     throw new Error(`Failed to delete document with ID ${docId}.`);
                 }
             }
-            // Clear selection and refetch the list after successful deletion
-            setSelectedDocs([]);
+            notifications.show({
+                title: 'Deletion Successful',
+                message: `${deletedCount} document(s) have been deleted.`,
+                color: 'teal',
+                icon: <IconCheck size={18} />,
+            }); setSelectedDocs([]);
             await fetchDocuments();
         } catch (err: any) {
             setError(err.message);
@@ -107,6 +115,7 @@ export default function DocumentDeleter() {
             <Group justify="flex-end" mt="md">
                 <Button color="red" onClick={handleDelete} loading={loading} disabled={selectedDocs.length === 0}>
                     Delete Selected ({selectedDocs.length})
+
                 </Button>
             </Group>
         </Stack>

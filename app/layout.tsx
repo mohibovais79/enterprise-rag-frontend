@@ -1,8 +1,12 @@
 import '@mantine/core/styles.css';
 
 import AuthGuard from '@/components/AuthGuard';
+
 import { ColorSchemeScript, mantineHtmlProps, MantineProvider } from '@mantine/core';
+import { Notifications } from '@mantine/notifications';
+import '@mantine/notifications/styles.css';
 import { theme } from '../theme';
+
 
 export const metadata = {
   title: 'Synapse',
@@ -26,6 +30,7 @@ export default function RootLayout({ children }: { children: any }) {
       <body>
         <MantineProvider theme={theme}>
           <AuthGuard>{children}</AuthGuard>
+          <Notifications />
 
 
         </MantineProvider>
