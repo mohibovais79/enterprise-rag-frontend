@@ -61,6 +61,21 @@ export default function Sidebar() {
             icon: <IconCheck size={18} />,
         });;
     };
+    const handleNewChat = async () => {
+        try {
+            const response = await fetch('/api/conversations', {
+                method: 'POST',
+            });
+            if (!response.ok) {
+                throw new Error('Failed to create new chat.');
+            }
+            const newConversation = await response.json();
+            router.push(`/dashboard/chat/${newConversation.conversation_id}`);
+        } catch (error) {
+            console.error("Error creating new chat:", error);
+            // You could show an error notification here
+        }
+    };
 
 
     const isExecutive = user?.level === 'executive';
@@ -74,7 +89,7 @@ export default function Sidebar() {
             <Button
                 leftSection={<IconPlus size={16} />}
                 fullWidth
-                onClick={() => router.push('/dashboard')}
+                onClick={handleNewChat}
             >
                 New Chat
             </Button>
@@ -94,6 +109,8 @@ export default function Sidebar() {
                     <Text size="sm" c="dimmed" ta="center" mt="md">No chats yet.</Text>
                 )}
             </ScrollArea>
+
+
 
             {isExecutive && (
                 <>

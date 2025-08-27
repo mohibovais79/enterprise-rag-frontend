@@ -1,7 +1,7 @@
 "use client";
 
-import { ActionIcon, Alert, Avatar, Center, Group, Loader, Paper, ScrollArea, Stack, Text, TextInput } from '@mantine/core';
-import { IconAlertCircle, IconSend } from '@tabler/icons-react';
+import { Accordion, ActionIcon, Alert, Avatar, Center, Group, Loader, Paper, ScrollArea, Stack, Text, TextInput } from '@mantine/core';
+import { IconAlertCircle, IconFileText, IconSend } from '@tabler/icons-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import classes from './ChatInterface.module.css';
@@ -152,16 +152,44 @@ export default function ChatInterface({ conversationId }: ChatInterfaceProps) {
                             <Avatar size="sm" color={msg.from === 'user' ? 'blue' : 'teal'}>
                                 {msg.from === 'user' ? 'You' : 'AI'}
                             </Avatar>
-                            <Paper className={classes.messageBubble}>
-                                <Text style={{ whiteSpace: 'pre-wrap' }}>{msg.text || '...'}</Text>
-                                {msg.sources && msg.sources.length > 0 && (
-                                    <Stack mt="xs" gap="xs">
-                                        {msg.sources.map((src, i) => (
-                                            <Text key={i} size="sm" color="dimmed">{src}</Text>
-                                        ))}
-                                    </Stack>
+
+                            {/* Use a Stack to position the message bubble and sources accordion vertically */}
+                            <Stack gap="xs" style={{ flex: 1 }}>
+                                {/* 1. The Message Bubble (now only contains the text) */}
+                                <Paper className={classes.messageBubble}>
+                                    <Text style={{ whiteSpace: 'pre-wrap' }}>{msg.text || (msg.from === 'ai' ? '...' : '')}</Text>
+                                </Paper>
+
+                                {/* 2. The Sources Accordion (only shows for AI messages with sources) */}
+                                {msg.from === 'ai' && msg.sources && msg.sources.length > 0 && (
+                                    <Accordion variant="contained" radius="md">
+                                        <Accordion.Item value="sources">
+                                            <Accordion.Control icon={<IconFileText size={16} />}>
+                                                Sources ({msg.sources.length})
+                                            </Accordion.Control>
+                                            <Accordion.Panel>
+                                                <Stack gap="sm">
+                                                    {msg.sources.map((sourceString, i) => {
+                                                        // Split the source string into filename and content for better display
+                                                        const parts = sourceString.split('\nContent: ');
+                                                        const sourceFile = parts[0].replace('Source: ', '');
+                                                        const sourceContent = parts[1];
+
+                                                        return (
+                                                            <Paper key={i} withBorder p="xs" radius="sm">
+                                                                <Text size="xs" fw={700}>{sourceFile}</Text>
+                                                                <Text size="xs" c="dimmed" style={{ whiteSpace: 'pre-wrap' }}>
+                                                                    {sourceContent}
+                                                                </Text>
+                                                            </Paper>
+                                                        );
+                                                    })}
+                                                </Stack>
+                                            </Accordion.Panel>
+                                        </Accordion.Item>
+                                    </Accordion>
                                 )}
-                            </Paper>
+                            </Stack>
                         </Group>
                     ))}
                 </Stack>
